@@ -1,5 +1,8 @@
 "use client";
 import type { Post } from "@/app/_types/Post";
+import dayjs from "dayjs";
+import { cn } from "cn";
+import DOMPurify from "isomorphic-dompurify";
 import Link from "next/link";
 
 type Props = {
@@ -8,11 +11,38 @@ type Props = {
 
 const PostSummary: React.FC<Props> = (props) => {
   const { post } = props;
+  const dtFmt = "YYYY-MM-DD";
+  const safeHTML = DOMPurify.sanitize(post.content, {
+    ALLOWED_TAGS: ["p", "b", "strong", "i", "em", "u", "br"],
+  });
   return (
-    <div className="space-y-2 border border-slate-400 p-3">
-      <div className="font-semibold">{post.title}</div>
-      {/* <div>{post.content}</div> */}
-      <div dangerouslySetInnerHTML={{ __html: post.content }} />
+    <div className="border border-slate-400 p-3">
+      <div className="flex items-center justify-between">
+        <div>{dayjs(post.createdAt).format(dtFmt)}</div>
+        <div className="flex space-x-1.5">
+          {post.categories.map((category) => (
+            <div
+              key={category.id}
+              className={cn(
+                "rounded-md px-2 py-0.5",
+                "text-xs font-bold",
+                "border border-slate-400 text-slate-500",
+              )}
+            >
+              {category.name}
+            </div>
+          ))}
+        </div>
+      </div>
+      <Link href={`/posts/${post.id}`}>
+        {" "}
+        {/* ◀ 追加 */}
+        <div className="mb-1 text-lg font-semibold">{post.title}</div>
+        <div
+          className="line-clamp-3"
+          dangerouslySetInnerHTML={{ __html: safeHTML }}
+        />
+      </Link>
     </div>
   );
 };
