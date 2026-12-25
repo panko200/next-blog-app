@@ -20,7 +20,7 @@ const PostSummary: React.FC<Props> = (props) => {
       <div className="flex items-center justify-between">
         <div>{dayjs(post.createdAt).format(dtFmt)}</div>
         <div className="flex space-x-1.5">
-          {post.categories.map((category) => (
+          {post.categories.map(({ category }) => (
             <div
               key={category.id}
               className={cn(
@@ -35,8 +35,6 @@ const PostSummary: React.FC<Props> = (props) => {
         </div>
       </div>
       <Link href={`/posts/${post.id}`}>
-        {" "}
-        {/* ◀ 追加 */}
         <div className="mb-1 text-lg font-semibold">{post.title}</div>
         <div
           className="line-clamp-3"

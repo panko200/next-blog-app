@@ -9,27 +9,20 @@ const Page: React.FC = () => {
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [fetchError, setFetchError] = useState<string | null>(null);
 
-  // 環境変数から「APIキー」と「エンドポイント」を取得
-  const apiBaseEp = process.env.NEXT_PUBLIC_MICROCMS_BASE_EP!;
-  const apiKey = process.env.NEXT_PUBLIC_MICROCMS_API_KEY!;
-
   useEffect(() => {
     const fetchPosts = async () => {
       try {
-        // microCMS から記事データを取得
-        const requestUrl = `${apiBaseEp}/posts`;
+        // 自作 API から記事データを取得
+        const requestUrl = "/api/posts";
         const response = await fetch(requestUrl, {
           method: "GET",
           cache: "no-store",
-          headers: {
-            "X-MICROCMS-API-KEY": apiKey,
-          },
         });
         if (!response.ok) {
           throw new Error("データの取得に失敗しました");
         }
         const data = await response.json();
-        setPosts(data.contents as Post[]);
+        setPosts(data as Post[]); // ◀ contents ではなくそのまま配列が入る
       } catch (e) {
         setFetchError(
           e instanceof Error ? e.message : "予期せぬエラーが発生しました",
@@ -37,7 +30,7 @@ const Page: React.FC = () => {
       }
     };
     fetchPosts();
-  }, [apiBaseEp, apiKey]);
+  }, []);
 
   if (fetchError) {
     return <div>{fetchError}</div>;

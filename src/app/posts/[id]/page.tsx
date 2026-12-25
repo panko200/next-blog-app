@@ -16,24 +16,17 @@ const Page: React.FC = () => {
   const [post, setPost] = useState<Post | null>(null);
   const [fetchError, setFetchError] = useState<string | null>(null);
 
-  // 環境変数から「APIキー」と「エンドポイント」を取得
-  const apiBaseEp = process.env.NEXT_PUBLIC_MICROCMS_BASE_EP!;
-  const apiKey = process.env.NEXT_PUBLIC_MICROCMS_API_KEY!;
-
   // 動的ルートパラメータから 記事id を取得 （URL:/posts/[id]）
   const { id } = useParams() as { id: string };
 
   useEffect(() => {
     const fetchPost = async () => {
       try {
-        // microCMS から指定 id の記事データを取得
-        const requestUrl = `${apiBaseEp}/posts/${id}`;
+        // 自作 API から指定 id の記事データを取得
+        const requestUrl = `/api/posts/${id}`;
         const response = await fetch(requestUrl, {
           method: "GET",
           cache: "no-store",
-          headers: {
-            "X-MICROCMS-API-KEY": apiKey,
-          },
         });
         if (!response.ok) {
           throw new Error("指定idの投稿の取得に失敗しました。");
@@ -47,7 +40,7 @@ const Page: React.FC = () => {
       }
     };
     fetchPost();
-  }, [id, apiBaseEp, apiKey]);
+  }, [id]);
 
   // エラーが発生したらエラーメッセージを表示
   if (fetchError) {
@@ -68,7 +61,7 @@ const Page: React.FC = () => {
 
   // HTMLコンテンツのサニタイズ
   const safeHTML = DOMPurify.sanitize(post.content, {
-    ALLOWED_TAGS: ["b", "strong", "i", "em", "u", "br"],
+    ALLOWED_TAGS: ["p", "b", "strong", "i", "em", "u", "br"],
   });
 
   return (
@@ -77,18 +70,18 @@ const Page: React.FC = () => {
         <div className="mb-2 text-2xl font-bold">{post.title}</div>
         <div>
           <Image
-            src={post.coverImage.url}
-            alt="Example Image"
-            width={post.coverImage.width}
-            height={post.coverImage.height}
+            src={post.coverImageURL}
+            alt={post.title}
+            width={1024}
+            height={768}
             preload
-            className="rounded-xl"
+            className="h-auto w-full rounded-xl"
           />
         </div>
         <div className="flex items-center justify-between">
           <div>{dayjs(post.createdAt).format(dtFmt)}</div>
           <div className="flex space-x-1.5">
-            {post.categories.map((category) => (
+            {post.categories.map(({ category }) => (
               <div
                 key={category.id}
                 className={cn(
