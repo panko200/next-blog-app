@@ -23,10 +23,10 @@ const RootLayout: React.FC<Props> = (props) => {
       <body className="relative flex min-h-screen flex-col text-[#43302b] antialiased">
         {/* ▼ 背景画像 ＋ 白飛び＆ぼかしオーバーレイ */}
         <div
-          className="fixed inset-0 -z-10 bg-cover bg-center"
+          className="absolute inset-0 -z-10 bg-cover bg-center"
           style={{ backgroundImage: "url('/images/cafe-bg.jpeg')" }}
         />
-        <div className="fixed inset-0 -z-10 bg-[#fbf7f0]/70 backdrop-blur-sm" />
+        <div className="absolute inset-0 -z-10 bg-[#fbf7f0]/70 backdrop-blur-sm" />
 
         <Header />
         <div className="mx-auto w-full max-w-3xl flex-1 px-4 py-8">

@@ -1,12 +1,13 @@
 "use client";
 import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
+import Link from "next/link";
 
 import dayjs from "dayjs";
 import { cn } from "cn";
 import type { Post } from "@/app/_types/Post";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faSpinner } from "@fortawesome/free-solid-svg-icons";
+import { faSpinner, faArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import Image from "next/image";
 
 import DOMPurify from "isomorphic-dompurify";
@@ -16,13 +17,11 @@ const Page: React.FC = () => {
   const [post, setPost] = useState<Post | null>(null);
   const [fetchError, setFetchError] = useState<string | null>(null);
 
-  // 動的ルートパラメータから 記事id を取得 （URL:/posts/[id]）
   const { id } = useParams() as { id: string };
 
   useEffect(() => {
     const fetchPost = async () => {
       try {
-        // 自作 API から指定 id の記事データを取得
         const requestUrl = `/api/posts/${id}`;
         const response = await fetch(requestUrl, {
           method: "GET",
@@ -42,15 +41,17 @@ const Page: React.FC = () => {
     fetchPost();
   }, [id]);
 
-  // エラーが発生したらエラーメッセージを表示
   if (fetchError) {
-    return <div>{fetchError}</div>;
+    return (
+      <div className="rounded-xl bg-rose-100 p-4 font-bold text-rose-700">
+        {fetchError}
+      </div>
+    );
   }
 
-  // 投稿データの取得中は「Loading...」を表示
   if (!post) {
     return (
-      <div className="text-gray-500">
+      <div className="text-amber-900">
         <FontAwesomeIcon icon={faSpinner} className="mr-1 animate-spin" />
         Loading...
       </div>
@@ -59,44 +60,62 @@ const Page: React.FC = () => {
 
   const dtFmt = "YYYY-MM-DD";
 
-  // HTMLコンテンツのサニタイズ
   const safeHTML = DOMPurify.sanitize(post.content, {
     ALLOWED_TAGS: ["p", "b", "strong", "i", "em", "u", "br"],
   });
 
   return (
     <main>
-      <div className="space-y-2">
-        <div className="mb-2 text-2xl font-bold">{post.title}</div>
-        <div>
+      <div className="mb-4">
+        <Link
+          href="/"
+          className="inline-flex items-center rounded-full border border-amber-300 bg-[#fffdf9] px-3.5 py-1 text-xs font-bold text-amber-900 shadow-sm hover:bg-amber-100"
+        >
+          <FontAwesomeIcon icon={faArrowLeft} className="mr-1" />
+          記事一覧に戻る
+        </Link>
+      </div>
+
+      <article className="rounded-2xl border border-amber-200 bg-[#fffdf9] p-6 shadow-sm">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <time className="text-xs font-medium text-amber-800/60">
+            {dayjs(post.createdAt).format(dtFmt)}
+          </time>
+          <div className="flex flex-wrap gap-1.5">
+            {post.categories.map(({ category }) => (
+              <span
+                key={category.id}
+                className="rounded-full bg-emerald-100/80 px-2.5 py-0.5 text-xs font-bold text-emerald-800"
+              >
+                # {category.name}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <h1 className="mb-4 text-2xl font-extrabold text-amber-950">
+          {post.title}
+        </h1>
+
+        <div className="mb-5">
           <Image
             src={post.coverImageURL}
             alt={post.title}
             width={1024}
             height={768}
             preload
-            className="h-auto w-full rounded-xl"
+            className="h-auto w-full rounded-xl border border-amber-200/80"
           />
         </div>
-        <div className="flex items-center justify-between">
-          <div>{dayjs(post.createdAt).format(dtFmt)}</div>
-          <div className="flex space-x-1.5">
-            {post.categories.map(({ category }) => (
-              <div
-                key={category.id}
-                className={cn(
-                  "rounded-md px-2 py-0.5",
-                  "text-xs font-bold",
-                  "border border-slate-400 text-slate-500",
-                )}
-              >
-                {category.name}
-              </div>
-            ))}
-          </div>
-        </div>
-        <div dangerouslySetInnerHTML={{ __html: safeHTML }} />
-      </div>
+
+        <div
+          className={cn(
+            "text-base leading-relaxed text-[#43302b]",
+            "[&_b]:font-bold [&_i]:italic [&_p]:mb-3 [&_strong]:font-bold [&_u]:underline",
+          )}
+          dangerouslySetInnerHTML={{ __html: safeHTML }}
+        />
+      </article>
     </main>
   );
 };

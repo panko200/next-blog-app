@@ -1,18 +1,27 @@
 "use client";
 import { useState, useEffect } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faSpinner } from "@fortawesome/free-solid-svg-icons";
+import {
+  faSpinner,
+  faTriangleExclamation,
+  faArrowLeft,
+} from "@fortawesome/free-solid-svg-icons";
 import { cn } from "cn";
 import { Category } from "@/app/_types/Category";
-import { faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
 import Link from "next/link";
 
-// カテゴリをフェッチしたときのレスポンスのデータ型
 type CategoryApiResponse = {
   id: string;
   name: string;
   createdAt: string;
   updatedAt: string;
+};
+
+const getCategories = async (): Promise<Category[]> => {
+  const res = await fetch("/api/categories", { cache: "no-store" });
+  if (!res.ok) throw new Error(String(res.status));
+  const data = (await res.json()) as CategoryApiResponse[];
+  return data.map(({ id, name }) => ({ id, name }));
 };
 
 // カテゴリの新規作成 (追加) のページ
@@ -23,34 +32,28 @@ const Page: React.FC = () => {
   const [newCategoryName, setNewCategoryName] = useState("");
   const [newCategoryNameError, setNewCategoryNameError] = useState("");
 
-  // カテゴリ配列 (State)。取得中と取得失敗時は null、既存カテゴリが0個なら []
   const [categories, setCategories] = useState<Category[] | null>(null);
 
-  // ウェブAPI (/api/categories) からカテゴリの一覧をフェッチする関数の定義
-  const fetchCategories = () =>
-    fetch("/api/categories", { cache: "no-store" })
-      .then(async (response) => {
-        if (!response.ok) throw new Error(String(response.status));
-        const data = (await response.json()) as CategoryApiResponse[];
-        setCategories(data.map(({ id, name }) => ({ id, name })));
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const data = await getCategories();
+        setCategories(data);
         setFetchErrorMsg(null);
-      })
-      .catch((error: unknown) => {
+      } catch (error: unknown) {
         setCategories(null);
         setFetchErrorMsg(
           error instanceof Error
             ? error.message
             : "カテゴリの取得に失敗しました",
         );
-      })
-      .finally(() => setIsLoading(false));
-
-  // コンポーネントがマウントされたとき (初回レンダリングのとき) に1回だけ実行
-  useEffect(() => {
+      } finally {
+        setIsLoading(false);
+      }
+    };
     fetchCategories();
   }, []);
 
-  // カテゴリの名前のバリデーション
   const isValidCategoryName = (name: string): string => {
     if (name.length < 2 || name.length > 16) {
       return "2文字以上16文字以内で入力してください。";
@@ -61,21 +64,17 @@ const Page: React.FC = () => {
     return "";
   };
 
-  // テキストボックスの値が変更されたときにコールされる関数
   const updateNewCategoryName = (e: React.ChangeEvent<HTMLInputElement>) => {
     setNewCategoryNameError(isValidCategoryName(e.target.value));
     setNewCategoryName(e.target.value);
   };
 
-  // フォームのボタン (type="submit") がクリックされたときにコールされる関数
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault(); // これを実行しないと意図せずページがリロードされるので注意
+    e.preventDefault();
     setIsSubmitting(true);
 
-    // ▼▼ 追加 ウェブAPI (/api/admin/categories) にPOSTリクエストを送信する処理
     try {
-      const requestUrl = "/api/admin/categories";
-      const res = await fetch(requestUrl, {
+      const res = await fetch("/api/admin/categories", {
         method: "POST",
         cache: "no-store",
         headers: {
@@ -85,12 +84,12 @@ const Page: React.FC = () => {
       });
 
       if (!res.ok) {
-        throw new Error(`${res.status}: ${res.statusText}`); // -> catch節に移動
+        throw new Error(`${res.status}: ${res.statusText}`);
       }
 
       setNewCategoryName("");
-      setIsLoading(true);
-      await fetchCategories(); // カテゴリの一覧を再取得
+      const data = await getCategories();
+      setCategories(data);
     } catch (error) {
       const errorMsg =
         error instanceof Error
@@ -103,114 +102,134 @@ const Page: React.FC = () => {
     }
   };
 
-  // カテゴリをウェブAPIから取得中の画面
   if (isLoading) {
     return (
-      <div className="text-gray-500">
+      <div className="text-amber-900">
         <FontAwesomeIcon icon={faSpinner} className="mr-1 animate-spin" />
         Loading...
       </div>
     );
   }
 
-  // カテゴリをウェブAPIから取得することに失敗したときの画面
   if (!categories) {
-    return <div className="text-red-500">{fetchErrorMsg}</div>;
+    return (
+      <div className="rounded-xl bg-rose-100 p-4 font-bold text-rose-700">
+        {fetchErrorMsg}
+      </div>
+    );
   }
 
-  // カテゴリ取得完了後の画面
   return (
     <main>
-      <div className="mb-4 text-2xl font-bold">カテゴリの新規作成</div>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-extrabold text-amber-950">
+          カテゴリの新規作成
+        </h1>
+        <Link
+          href="/admin/categories"
+          className="inline-flex items-center rounded-full border border-amber-300 bg-[#fffdf9] px-3.5 py-1 text-xs font-bold text-amber-900 shadow-sm hover:bg-amber-100"
+        >
+          <FontAwesomeIcon icon={faArrowLeft} className="mr-1" />
+          一覧に戻る
+        </Link>
+      </div>
 
       {isSubmitting && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="flex items-center rounded-lg bg-white px-8 py-4 shadow-lg">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs">
+          <div className="flex items-center rounded-2xl border border-amber-200 bg-[#fffdf9] px-8 py-4 shadow-lg">
             <FontAwesomeIcon
               icon={faSpinner}
-              className="mr-2 animate-spin text-gray-500"
+              className="mr-2 animate-spin text-amber-700"
             />
-            <div className="flex items-center text-gray-500">処理中...</div>
+            <div className="text-sm font-bold text-amber-900">処理中...</div>
           </div>
         </div>
       )}
 
-      <form
-        onSubmit={handleSubmit}
-        className={cn("mb-4 space-y-4", isSubmitting && "opacity-50")}
-      >
-        <div className="space-y-1">
-          <label htmlFor="name" className="block font-bold">
-            名前
-          </label>
-          <input
-            type="text"
-            id="name"
-            name="name"
-            className="w-full rounded-md border-2 px-2 py-1"
-            placeholder="新しいカテゴリの名前を記入してください"
-            value={newCategoryName}
-            onChange={updateNewCategoryName}
-            autoComplete="off"
-            required
-          />
-          {newCategoryNameError && (
-            <div className="flex items-center space-x-1 text-sm font-bold text-red-500">
-              <FontAwesomeIcon
-                icon={faTriangleExclamation}
-                className="mr-0.5"
-              />
-              <div>{newCategoryNameError}</div>
-            </div>
+      <div className="mb-6 rounded-2xl border border-amber-200 bg-[#fffdf9] p-2 shadow-sm">
+        <form
+          onSubmit={handleSubmit}
+          className={cn(
+            "space-y-4 rounded-xl border-2 border-dashed border-amber-200/90 p-5",
+            isSubmitting && "opacity-50",
           )}
-        </div>
-
-        <div className="flex justify-end">
-          <button
-            type="submit"
-            className={cn(
-              "rounded-md px-5 py-1 font-bold",
-              "bg-indigo-500 text-white hover:bg-indigo-600",
-              "disabled:cursor-not-allowed disabled:opacity-50",
-            )}
-            disabled={
-              isSubmitting ||
-              newCategoryNameError !== "" ||
-              newCategoryName === ""
-            }
-          >
-            カテゴリを作成
-          </button>
-        </div>
-      </form>
-
-      <div className="mb-2 text-2xl font-bold">作成されたカテゴリの一覧</div>
-      {categories.length === 0 ? (
-        <div className="text-gray-500">
-          （カテゴリは1個も作成されていません）
-        </div>
-      ) : (
-        <div>
-          <div className="mb-2">
-            クリックすると各カテゴリの名前編集・削除画面に移動します。
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {categories.map((category) => (
-              <div
-                key={category.id}
-                className={cn(
-                  "rounded-md px-2 py-0.5",
-                  "border border-slate-400 text-slate-500",
-                )}
-              >
-                <Link href={`/admin/categories/${category.id}`}>
-                  {category.name}
-                </Link>
+        >
+          <div className="space-y-1.5">
+            <label
+              htmlFor="name"
+              className="block text-sm font-bold text-amber-950"
+            >
+              名前
+            </label>
+            <input
+              type="text"
+              id="name"
+              name="name"
+              className="w-full rounded-xl border border-amber-300 bg-[#f7efe2] px-3.5 py-2 text-sm text-[#43302b] placeholder:text-amber-800/40 focus:border-amber-600 focus:bg-white focus:outline-none"
+              placeholder="新しいカテゴリの名前を記入してください"
+              value={newCategoryName}
+              onChange={updateNewCategoryName}
+              autoComplete="off"
+              required
+            />
+            {newCategoryNameError && (
+              <div className="flex items-center space-x-1 text-xs font-bold text-rose-600">
+                <FontAwesomeIcon
+                  icon={faTriangleExclamation}
+                  className="mr-0.5"
+                />
+                <div>{newCategoryNameError}</div>
               </div>
-            ))}
+            )}
           </div>
-        </div>
-      )}
+
+          <div className="flex justify-end border-t border-amber-100 pt-3">
+            <button
+              type="submit"
+              className={cn(
+                "rounded-full px-6 py-2 text-sm font-bold shadow-sm",
+                "bg-emerald-700 text-white hover:bg-emerald-800",
+                "disabled:cursor-not-allowed disabled:opacity-50",
+              )}
+              disabled={
+                isSubmitting ||
+                newCategoryNameError !== "" ||
+                newCategoryName === ""
+              }
+            >
+              カテゴリを作成
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div className="rounded-2xl border border-amber-200 bg-[#fffdf9] p-5 shadow-sm">
+        <h2 className="mb-2 text-lg font-extrabold text-amber-950">
+          作成されたカテゴリの一覧
+        </h2>
+        {categories.length === 0 ? (
+          <div className="text-sm text-amber-800/60">
+            （カテゴリは1個も作成されていません）
+          </div>
+        ) : (
+          <div>
+            <div className="mb-3 text-xs text-amber-800/70">
+              クリックすると各カテゴリの名前編集・削除画面に移動します。
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {categories.map((category) => (
+                <Link
+                  key={category.id}
+                  href={`/admin/categories/${category.id}`}
+                  className="rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-sm font-bold text-amber-900 transition-colors hover:bg-amber-100"
+                >
+                  # {category.name}
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
     </main>
   );
 };
