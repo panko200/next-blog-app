@@ -1,11 +1,15 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import DOMPurify from "isomorphic-dompurify";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faSpinner } from "@fortawesome/free-solid-svg-icons";
+import {
+  faSpinner,
+  faTriangleExclamation,
+} from "@fortawesome/free-solid-svg-icons";
 import { cn } from "cn";
 
-// カテゴリをフェッチしたときのレスポンスのデータ型
 type CategoryApiResponse = {
   id: string;
   name: string;
@@ -13,7 +17,6 @@ type CategoryApiResponse = {
   updatedAt: string;
 };
 
-// 投稿記事のカテゴリ選択用のデータ型
 type SelectableCategory = {
   id: string;
   name: string;
@@ -29,33 +32,28 @@ const Page: React.FC = () => {
   const [newTitle, setNewTitle] = useState("");
   const [newContent, setNewContent] = useState("");
   const [newCoverImageURL, setNewCoverImageURL] = useState("");
+  const [imageError, setImageError] = useState(false);
 
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const router = useRouter();
 
-  // カテゴリ配列 (State)。取得中と取得失敗時は null、既存カテゴリが0個なら []
   const [checkableCategories, setCheckableCategories] = useState<
     SelectableCategory[] | null
   >(null);
 
-  // コンポーネントがマウントされたとき (初回レンダリングのとき) に1回だけ実行
   useEffect(() => {
-    // ウェブAPI (/api/categories) からカテゴリの一覧をフェッチする関数の定義
     const fetchCategories = async () => {
       try {
-        // フェッチ処理の本体
-        const requestUrl = "/api/categories";
-        const res = await fetch(requestUrl, {
+        const res = await fetch("/api/categories", {
           method: "GET",
           cache: "no-store",
         });
 
-        // レスポンスのステータスコードが200以外の場合 (カテゴリのフェッチに失敗した場合)
         if (!res.ok) {
           setCheckableCategories(null);
-          throw new Error(`${res.status}: ${res.statusText}`); // -> catch節に移動
+          throw new Error(`${res.status}: ${res.statusText}`);
         }
 
-        // レスポンスのボディをJSONとして読み取りカテゴリ配列 (State) にセット
         const apiResBody = (await res.json()) as CategoryApiResponse[];
         setCheckableCategories(
           apiResBody.map((body) => ({
@@ -72,7 +70,6 @@ const Page: React.FC = () => {
         console.error(errorMsg);
         setFetchErrorMsg(errorMsg);
       } finally {
-        // 成功した場合も失敗した場合もローディング状態を解除
         setIsLoading(false);
       }
     };
@@ -80,7 +77,46 @@ const Page: React.FC = () => {
     fetchCategories();
   }, []);
 
-  // チェックボックスの状態 (State) を更新する関数
+  // テキストエリアの選択範囲をタグで囲む（未選択ならカーソル位置に挿入）
+  const insertTag = (openTag: string, closeTag = "") => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const selectedText = newContent.slice(start, end);
+    const inserted = `${openTag}${selectedText}${closeTag}`;
+
+    const nextContent =
+      newContent.slice(0, start) + inserted + newContent.slice(end);
+    setNewContent(nextContent);
+
+    requestAnimationFrame(() => {
+      textarea.focus();
+      const cursorPos = selectedText
+        ? start + inserted.length
+        : start + openTag.length;
+      textarea.setSelectionRange(cursorPos, cursorPos);
+    });
+  };
+
+  // Shift+Enter で <br/> を自動挿入
+  const handleTextareaKeyDown = (
+    e: React.KeyboardEvent<HTMLTextAreaElement>,
+  ) => {
+    if (e.key === "Enter" && e.shiftKey) {
+      e.preventDefault();
+      insertTag("<br/>\n");
+    }
+  };
+
+  const handleCoverImageURLChange = (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    setNewCoverImageURL(e.target.value);
+    setImageError(false);
+  };
+
   const switchCategoryState = (categoryId: string) => {
     if (!checkableCategories) return;
 
@@ -93,28 +129,10 @@ const Page: React.FC = () => {
     );
   };
 
-  const updateNewTitle = (e: React.ChangeEvent<HTMLInputElement>) => {
-    // ここにタイトルのバリデーション処理を追加する
-    setNewTitle(e.target.value);
-  };
-
-  const updateNewContent = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    // ここに本文のバリデーション処理を追加する
-    setNewContent(e.target.value);
-  };
-
-  const updateNewCoverImageURL = (e: React.ChangeEvent<HTMLInputElement>) => {
-    // ここにカバーイメージURLのバリデーション処理を追加する
-    setNewCoverImageURL(e.target.value);
-  };
-
-  // フォームの送信処理
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault(); // この処理をしないとページがリロードされるので注意
-
+    e.preventDefault();
     setIsSubmitting(true);
 
-    // ▼▼ 追加 ウェブAPI (/api/admin/posts) にPOSTリクエストを送信する処理
     try {
       const requestBody = {
         title: newTitle,
@@ -124,9 +142,7 @@ const Page: React.FC = () => {
           ? checkableCategories.filter((c) => c.isSelect).map((c) => c.id)
           : [],
       };
-      const requestUrl = "/api/admin/posts";
-      console.log(`${requestUrl} => ${JSON.stringify(requestBody, null, 2)}`);
-      const res = await fetch(requestUrl, {
+      const res = await fetch("/api/admin/posts", {
         method: "POST",
         cache: "no-store",
         headers: {
@@ -136,12 +152,12 @@ const Page: React.FC = () => {
       });
 
       if (!res.ok) {
-        throw new Error(`${res.status}: ${res.statusText}`); // -> catch節に移動
+        throw new Error(`${res.status}: ${res.statusText}`);
       }
 
       const postResponse = await res.json();
       setIsSubmitting(false);
-      router.push(`/posts/${postResponse.id}`); // 投稿記事の詳細ページに移動
+      router.push(`/posts/${postResponse.id}`);
     } catch (error) {
       const errorMsg =
         error instanceof Error
@@ -166,9 +182,21 @@ const Page: React.FC = () => {
     return <div className="text-red-500">{fetchErrorMsg}</div>;
   }
 
+  const safePreviewHTML = DOMPurify.sanitize(newContent, {
+    ALLOWED_TAGS: ["p", "b", "strong", "i", "em", "u", "br"],
+  });
+
   return (
     <main>
-      <div className="mb-4 text-2xl font-bold">投稿記事の新規作成</div>
+      <div className="mb-4 flex items-center justify-between">
+        <div className="text-2xl font-bold">投稿記事の新規作成</div>
+        <Link
+          href="/admin/posts"
+          className="text-sm font-bold text-indigo-500 hover:underline"
+        >
+          一覧に戻る
+        </Link>
+      </div>
 
       {isSubmitting && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
@@ -196,28 +224,96 @@ const Page: React.FC = () => {
             name="title"
             className="w-full rounded-md border-2 px-2 py-1"
             value={newTitle}
-            onChange={updateNewTitle}
+            onChange={(e) => setNewTitle(e.target.value)}
             placeholder="タイトルを記入してください"
             required
           />
         </div>
 
-        <div className="space-y-1">
-          <label htmlFor="content" className="block font-bold">
-            本文
-          </label>
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label htmlFor="content" className="block font-bold">
+              本文
+            </label>
+            <span className="text-xs text-slate-500">
+              Shift + Enter で &lt;br/&gt; を挿入
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 rounded-md border border-slate-300 bg-slate-100 p-1.5">
+            <button
+              type="button"
+              onClick={() => insertTag("<b>", "</b>")}
+              title="太字 (<b>)"
+              className="rounded border border-slate-300 bg-white px-2.5 py-0.5 text-sm font-bold hover:bg-slate-200"
+            >
+              B
+            </button>
+            <button
+              type="button"
+              onClick={() => insertTag("<i>", "</i>")}
+              title="斜体 (<i>)"
+              className="rounded border border-slate-300 bg-white px-2.5 py-0.5 text-sm italic hover:bg-slate-200"
+            >
+              I
+            </button>
+            <button
+              type="button"
+              onClick={() => insertTag("<u>", "</u>")}
+              title="下線 (<u>)"
+              className="rounded border border-slate-300 bg-white px-2.5 py-0.5 text-sm underline hover:bg-slate-200"
+            >
+              U
+            </button>
+            <button
+              type="button"
+              onClick={() => insertTag("<p>", "</p>")}
+              title="段落 (<p>)"
+              className="rounded border border-slate-300 bg-white px-2.5 py-0.5 text-sm hover:bg-slate-200"
+            >
+              段落
+            </button>
+            <button
+              type="button"
+              onClick={() => insertTag("<br/>\n")}
+              title="改行 (<br/>)"
+              className="rounded border border-slate-300 bg-white px-2.5 py-0.5 text-sm hover:bg-slate-200"
+            >
+              改行 &lt;br/&gt;
+            </button>
+          </div>
+
           <textarea
+            ref={textareaRef}
             id="content"
             name="content"
-            className="h-48 w-full rounded-md border-2 px-2 py-1"
+            className="h-44 w-full rounded-md border-2 px-2 py-1 font-mono text-sm"
             value={newContent}
-            onChange={updateNewContent}
+            onChange={(e) => setNewContent(e.target.value)}
+            onKeyDown={handleTextareaKeyDown}
             placeholder="本文を記入してください"
             required
           />
+
+          <div className="space-y-1">
+            <div className="text-xs font-bold text-slate-500">
+              本文プレビュー
+            </div>
+            <div
+              className={cn(
+                "min-h-20 rounded-md border border-slate-300 bg-slate-50 p-3 text-sm",
+                "[&_b]:font-bold [&_i]:italic [&_p]:mb-2 [&_strong]:font-bold [&_u]:underline",
+              )}
+              dangerouslySetInnerHTML={{
+                __html:
+                  safePreviewHTML ||
+                  '<span class="text-slate-400">ここにプレビューが表示されます</span>',
+              }}
+            />
+          </div>
         </div>
 
-        <div className="space-y-1">
+        <div className="space-y-2">
           <label htmlFor="coverImageURL" className="block font-bold">
             カバーイメージ (URL)
           </label>
@@ -227,10 +323,33 @@ const Page: React.FC = () => {
             name="coverImageURL"
             className="w-full rounded-md border-2 px-2 py-1"
             value={newCoverImageURL}
-            onChange={updateNewCoverImageURL}
+            onChange={handleCoverImageURLChange}
             placeholder="カバーイメージのURLを記入してください"
             required
           />
+          {newCoverImageURL && (
+            <div className="space-y-1">
+              <div className="text-xs font-bold text-slate-500">
+                画像プレビュー
+              </div>
+              {imageError ? (
+                <div className="flex items-center space-x-1 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm font-bold text-red-500">
+                  <FontAwesomeIcon icon={faTriangleExclamation} />
+                  <span>
+                    画像を読み込めませんでした。URLを確認してください。
+                  </span>
+                </div>
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={newCoverImageURL}
+                  alt="カバー画像プレビュー"
+                  onError={() => setImageError(true)}
+                  className="max-h-56 rounded-lg border border-slate-300 object-cover"
+                />
+              )}
+            </div>
+          )}
         </div>
 
         <div className="space-y-1">

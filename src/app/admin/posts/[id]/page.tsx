@@ -1,9 +1,13 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import DOMPurify from "isomorphic-dompurify";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faSpinner } from "@fortawesome/free-solid-svg-icons";
+import {
+  faSpinner,
+  faTriangleExclamation,
+} from "@fortawesome/free-solid-svg-icons";
 import { cn } from "cn";
 import type { Post } from "@/app/_types/Post";
 
@@ -31,10 +35,12 @@ const Page: React.FC = () => {
   const [newTitle, setNewTitle] = useState("");
   const [newContent, setNewContent] = useState("");
   const [newCoverImageURL, setNewCoverImageURL] = useState("");
+  const [imageError, setImageError] = useState(false);
   const [checkableCategories, setCheckableCategories] = useState<
     SelectableCategory[] | null
   >(null);
 
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const { id } = useParams() as { id: string };
   const router = useRouter();
 
@@ -62,13 +68,11 @@ const Page: React.FC = () => {
         const categoriesData =
           (await categoriesRes.json()) as CategoryApiResponse[];
 
-        // フォームの初期値に現在の記事データをセット
         setCurrentTitle(postData.title);
         setNewTitle(postData.title);
         setNewContent(postData.content);
         setNewCoverImageURL(postData.coverImageURL);
 
-        // 記事に紐づいているカテゴリに最初からチェックを入れる
         const selectedIds = new Set(
           postData.categories.map((c) => c.category.id),
         );
@@ -94,7 +98,46 @@ const Page: React.FC = () => {
     fetchInitialData();
   }, [id]);
 
-  // チェックボックスの状態を更新
+  // テキストエリアの選択範囲をタグで囲む（未選択ならカーソル位置に挿入）
+  const insertTag = (openTag: string, closeTag = "") => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const selectedText = newContent.slice(start, end);
+    const inserted = `${openTag}${selectedText}${closeTag}`;
+
+    const nextContent =
+      newContent.slice(0, start) + inserted + newContent.slice(end);
+    setNewContent(nextContent);
+
+    requestAnimationFrame(() => {
+      textarea.focus();
+      const cursorPos = selectedText
+        ? start + inserted.length
+        : start + openTag.length;
+      textarea.setSelectionRange(cursorPos, cursorPos);
+    });
+  };
+
+  // Shift+Enter で <br/> を自動挿入
+  const handleTextareaKeyDown = (
+    e: React.KeyboardEvent<HTMLTextAreaElement>,
+  ) => {
+    if (e.key === "Enter" && e.shiftKey) {
+      e.preventDefault();
+      insertTag("<br/>\n");
+    }
+  };
+
+  const handleCoverImageURLChange = (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    setNewCoverImageURL(e.target.value);
+    setImageError(false);
+  };
+
   const switchCategoryState = (categoryId: string) => {
     if (!checkableCategories) return;
 
@@ -196,6 +239,10 @@ const Page: React.FC = () => {
     return <div className="text-red-500">{fetchErrorMsg}</div>;
   }
 
+  const safePreviewHTML = DOMPurify.sanitize(newContent, {
+    ALLOWED_TAGS: ["p", "b", "strong", "i", "em", "u", "br"],
+  });
+
   return (
     <main>
       <div className="mb-4 flex items-center justify-between">
@@ -240,22 +287,94 @@ const Page: React.FC = () => {
           />
         </div>
 
-        <div className="space-y-1">
-          <label htmlFor="content" className="block font-bold">
-            本文
-          </label>
+        {/* 本文 ＋ 装飾ツールバー ＋ ライブプレビュー */}
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label htmlFor="content" className="block font-bold">
+              本文
+            </label>
+            <span className="text-xs text-slate-500">
+              Shift + Enter で &lt;br/&gt; を挿入
+            </span>
+          </div>
+
+          {/* 文字装飾ツールバー */}
+          <div className="flex flex-wrap items-center gap-1.5 rounded-md border border-slate-300 bg-slate-100 p-1.5">
+            <button
+              type="button"
+              onClick={() => insertTag("<b>", "</b>")}
+              title="太字 (<b>)"
+              className="rounded border border-slate-300 bg-white px-2.5 py-0.5 text-sm font-bold hover:bg-slate-200"
+            >
+              B
+            </button>
+            <button
+              type="button"
+              onClick={() => insertTag("<i>", "</i>")}
+              title="斜体 (<i>)"
+              className="rounded border border-slate-300 bg-white px-2.5 py-0.5 text-sm italic hover:bg-slate-200"
+            >
+              I
+            </button>
+            <button
+              type="button"
+              onClick={() => insertTag("<u>", "</u>")}
+              title="下線 (<u>)"
+              className="rounded border border-slate-300 bg-white px-2.5 py-0.5 text-sm underline hover:bg-slate-200"
+            >
+              U
+            </button>
+            <button
+              type="button"
+              onClick={() => insertTag("<p>", "</p>")}
+              title="段落 (<p>)"
+              className="rounded border border-slate-300 bg-white px-2.5 py-0.5 text-sm hover:bg-slate-200"
+            >
+              段落
+            </button>
+            <button
+              type="button"
+              onClick={() => insertTag("<br/>\n")}
+              title="改行 (<br/>)"
+              className="rounded border border-slate-300 bg-white px-2.5 py-0.5 text-sm hover:bg-slate-200"
+            >
+              改行 &lt;br/&gt;
+            </button>
+          </div>
+
           <textarea
+            ref={textareaRef}
             id="content"
             name="content"
-            className="h-48 w-full rounded-md border-2 px-2 py-1"
+            className="h-44 w-full rounded-md border-2 px-2 py-1 font-mono text-sm"
             value={newContent}
             onChange={(e) => setNewContent(e.target.value)}
+            onKeyDown={handleTextareaKeyDown}
             placeholder="本文を記入してください"
             required
           />
+
+          {/* 本文リアルタイムプレビュー */}
+          <div className="space-y-1">
+            <div className="text-xs font-bold text-slate-500">
+              本文プレビュー
+            </div>
+            <div
+              className={cn(
+                "min-h-20 rounded-md border border-slate-300 bg-slate-50 p-3 text-sm",
+                "[&_b]:font-bold [&_i]:italic [&_p]:mb-2 [&_strong]:font-bold [&_u]:underline",
+              )}
+              dangerouslySetInnerHTML={{
+                __html:
+                  safePreviewHTML ||
+                  '<span class="text-slate-400">ここにプレビューが表示されます</span>',
+              }}
+            />
+          </div>
         </div>
 
-        <div className="space-y-1">
+        {/* カバーイメージ URL ＋ 画像プレビュー */}
+        <div className="space-y-2">
           <label htmlFor="coverImageURL" className="block font-bold">
             カバーイメージ (URL)
           </label>
@@ -265,10 +384,33 @@ const Page: React.FC = () => {
             name="coverImageURL"
             className="w-full rounded-md border-2 px-2 py-1"
             value={newCoverImageURL}
-            onChange={(e) => setNewCoverImageURL(e.target.value)}
+            onChange={handleCoverImageURLChange}
             placeholder="カバーイメージのURLを記入してください"
             required
           />
+          {newCoverImageURL && (
+            <div className="space-y-1">
+              <div className="text-xs font-bold text-slate-500">
+                画像プレビュー
+              </div>
+              {imageError ? (
+                <div className="flex items-center space-x-1 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm font-bold text-red-500">
+                  <FontAwesomeIcon icon={faTriangleExclamation} />
+                  <span>
+                    画像を読み込めませんでした。URLを確認してください。
+                  </span>
+                </div>
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={newCoverImageURL}
+                  alt="カバー画像プレビュー"
+                  onError={() => setImageError(true)}
+                  className="max-h-56 rounded-lg border border-slate-300 object-cover"
+                />
+              )}
+            </div>
+          )}
         </div>
 
         <div className="space-y-1">
