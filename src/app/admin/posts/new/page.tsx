@@ -7,6 +7,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faSpinner,
   faTriangleExclamation,
+  faArrowLeft,
 } from "@fortawesome/free-solid-svg-icons";
 import { cn } from "cn";
 
@@ -23,7 +24,17 @@ type SelectableCategory = {
   isSelect: boolean;
 };
 
-// 投稿記事の新規作成のページ
+const SAMPLE_IMAGES = [
+  {
+    label: "サンプル画像 (赤)",
+    url: "https://w1980.blob.core.windows.net/pg3/cover-img-red.jpg",
+  },
+  {
+    label: "サンプル画像 (緑)",
+    url: "https://w1980.blob.core.windows.net/pg3/cover-img-green.jpg",
+  },
+];
+
 const Page: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -77,7 +88,6 @@ const Page: React.FC = () => {
     fetchCategories();
   }, []);
 
-  // テキストエリアの選択範囲をタグで囲む（未選択ならカーソル位置に挿入）
   const insertTag = (openTag: string, closeTag = "") => {
     const textarea = textareaRef.current;
     if (!textarea) return;
@@ -100,7 +110,6 @@ const Page: React.FC = () => {
     });
   };
 
-  // Shift+Enter で <br/> を自動挿入
   const handleTextareaKeyDown = (
     e: React.KeyboardEvent<HTMLTextAreaElement>,
   ) => {
@@ -171,7 +180,7 @@ const Page: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="text-gray-500">
+      <div className="text-amber-900">
         <FontAwesomeIcon icon={faSpinner} className="mr-1 animate-spin" />
         Loading...
       </div>
@@ -179,7 +188,11 @@ const Page: React.FC = () => {
   }
 
   if (!checkableCategories) {
-    return <div className="text-red-500">{fetchErrorMsg}</div>;
+    return (
+      <div className="rounded-xl bg-rose-100 p-4 font-bold text-rose-700">
+        {fetchErrorMsg}
+      </div>
+    );
   }
 
   const safePreviewHTML = DOMPurify.sanitize(newContent, {
@@ -188,206 +201,245 @@ const Page: React.FC = () => {
 
   return (
     <main>
-      <div className="mb-4 flex items-center justify-between">
-        <div className="text-2xl font-bold">投稿記事の新規作成</div>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-extrabold text-amber-950">
+          投稿記事の新規作成
+        </h1>
         <Link
           href="/admin/posts"
-          className="text-sm font-bold text-indigo-500 hover:underline"
+          className="inline-flex items-center rounded-full border border-amber-300 bg-[#fffdf9] px-3.5 py-1 text-xs font-bold text-amber-900 shadow-sm hover:bg-amber-100"
         >
+          <FontAwesomeIcon icon={faArrowLeft} className="mr-1" />
           一覧に戻る
         </Link>
       </div>
 
       {isSubmitting && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="flex items-center rounded-lg bg-white px-8 py-4 shadow-lg">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs">
+          <div className="flex items-center rounded-2xl border border-amber-200 bg-[#fffdf9] px-8 py-4 shadow-lg">
             <FontAwesomeIcon
               icon={faSpinner}
-              className="mr-2 animate-spin text-gray-500"
+              className="mr-2 animate-spin text-amber-700"
             />
-            <div className="flex items-center text-gray-500">処理中...</div>
+            <div className="text-sm font-bold text-amber-900">処理中...</div>
           </div>
         </div>
       )}
 
-      <form
-        onSubmit={handleSubmit}
-        className={cn("space-y-4", isSubmitting && "opacity-50")}
-      >
-        <div className="space-y-1">
-          <label htmlFor="title" className="block font-bold">
-            タイトル
-          </label>
-          <input
-            type="text"
-            id="title"
-            name="title"
-            className="w-full rounded-md border-2 px-2 py-1"
-            value={newTitle}
-            onChange={(e) => setNewTitle(e.target.value)}
-            placeholder="タイトルを記入してください"
-            required
-          />
-        </div>
-
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <label htmlFor="content" className="block font-bold">
-              本文
+      <div className="rounded-2xl bg-[#5a3b33] p-2.5 shadow-md">
+        <form
+          onSubmit={handleSubmit}
+          className={cn(
+            "space-y-5 rounded-xl border-2 border-dashed border-[#efe2a8]/80 p-5 text-[#fffdf9]",
+            isSubmitting && "opacity-50",
+          )}
+        >
+          <div className="space-y-1.5">
+            <label
+              htmlFor="title"
+              className="block text-sm font-bold text-[#efe2a8]"
+            >
+              タイトル
             </label>
-            <span className="text-xs text-slate-500">
-              Shift + Enter で &lt;br/&gt; を挿入
-            </span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5 rounded-md border border-slate-300 bg-slate-100 p-1.5">
-            <button
-              type="button"
-              onClick={() => insertTag("<b>", "</b>")}
-              title="太字 (<b>)"
-              className="rounded border border-slate-300 bg-white px-2.5 py-0.5 text-sm font-bold hover:bg-slate-200"
-            >
-              B
-            </button>
-            <button
-              type="button"
-              onClick={() => insertTag("<i>", "</i>")}
-              title="斜体 (<i>)"
-              className="rounded border border-slate-300 bg-white px-2.5 py-0.5 text-sm italic hover:bg-slate-200"
-            >
-              I
-            </button>
-            <button
-              type="button"
-              onClick={() => insertTag("<u>", "</u>")}
-              title="下線 (<u>)"
-              className="rounded border border-slate-300 bg-white px-2.5 py-0.5 text-sm underline hover:bg-slate-200"
-            >
-              U
-            </button>
-            <button
-              type="button"
-              onClick={() => insertTag("<p>", "</p>")}
-              title="段落 (<p>)"
-              className="rounded border border-slate-300 bg-white px-2.5 py-0.5 text-sm hover:bg-slate-200"
-            >
-              段落
-            </button>
-            <button
-              type="button"
-              onClick={() => insertTag("<br/>\n")}
-              title="改行 (<br/>)"
-              className="rounded border border-slate-300 bg-white px-2.5 py-0.5 text-sm hover:bg-slate-200"
-            >
-              改行 &lt;br/&gt;
-            </button>
-          </div>
-
-          <textarea
-            ref={textareaRef}
-            id="content"
-            name="content"
-            className="h-44 w-full rounded-md border-2 px-2 py-1 font-mono text-sm"
-            value={newContent}
-            onChange={(e) => setNewContent(e.target.value)}
-            onKeyDown={handleTextareaKeyDown}
-            placeholder="本文を記入してください"
-            required
-          />
-
-          <div className="space-y-1">
-            <div className="text-xs font-bold text-slate-500">
-              本文プレビュー
-            </div>
-            <div
-              className={cn(
-                "min-h-20 rounded-md border border-slate-300 bg-slate-50 p-3 text-sm",
-                "[&_b]:font-bold [&_i]:italic [&_p]:mb-2 [&_strong]:font-bold [&_u]:underline",
-              )}
-              dangerouslySetInnerHTML={{
-                __html:
-                  safePreviewHTML ||
-                  '<span class="text-slate-400">ここにプレビューが表示されます</span>',
-              }}
+            <input
+              type="text"
+              id="title"
+              name="title"
+              className="w-full rounded-xl border border-[#efe2a8]/40 bg-[#412923] px-3.5 py-2 text-sm text-white placeholder:text-[#cbb5a7] focus:border-[#efe2a8] focus:outline-none"
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              placeholder="タイトルを記入してください"
+              required
             />
           </div>
-        </div>
 
-        <div className="space-y-2">
-          <label htmlFor="coverImageURL" className="block font-bold">
-            カバーイメージ (URL)
-          </label>
-          <input
-            type="url"
-            id="coverImageURL"
-            name="coverImageURL"
-            className="w-full rounded-md border-2 px-2 py-1"
-            value={newCoverImageURL}
-            onChange={handleCoverImageURLChange}
-            placeholder="カバーイメージのURLを記入してください"
-            required
-          />
-          {newCoverImageURL && (
-            <div className="space-y-1">
-              <div className="text-xs font-bold text-slate-500">
-                画像プレビュー
-              </div>
-              {imageError ? (
-                <div className="flex items-center space-x-1 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm font-bold text-red-500">
-                  <FontAwesomeIcon icon={faTriangleExclamation} />
-                  <span>
-                    画像を読み込めませんでした。URLを確認してください。
-                  </span>
-                </div>
-              ) : (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={newCoverImageURL}
-                  alt="カバー画像プレビュー"
-                  onError={() => setImageError(true)}
-                  className="max-h-56 rounded-lg border border-slate-300 object-cover"
-                />
-              )}
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label
+                htmlFor="content"
+                className="block text-sm font-bold text-[#efe2a8]"
+              >
+                本文
+              </label>
+              <span className="text-xs text-[#efe2a8]/70">
+                Shift + Enter で &lt;br/&gt; を挿入
+              </span>
             </div>
-          )}
-        </div>
 
-        <div className="space-y-1">
-          <div className="font-bold">タグ</div>
-          <div className="flex flex-wrap gap-x-3.5">
-            {checkableCategories.length > 0 ? (
-              checkableCategories.map((c) => (
-                <label key={c.id} className="flex space-x-1">
-                  <input
-                    id={c.id}
-                    type="checkbox"
-                    checked={c.isSelect}
-                    className="mt-0.5 cursor-pointer"
-                    onChange={() => switchCategoryState(c.id)}
+            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[#efe2a8]/30 bg-[#412923] p-1.5">
+              <button
+                type="button"
+                onClick={() => insertTag("<b>", "</b>")}
+                className="rounded-lg border border-[#efe2a8]/30 bg-[#5a3b33] px-2.5 py-1 text-xs font-bold text-white hover:bg-[#704b41]"
+              >
+                B
+              </button>
+              <button
+                type="button"
+                onClick={() => insertTag("<i>", "</i>")}
+                className="rounded-lg border border-[#efe2a8]/30 bg-[#5a3b33] px-2.5 py-1 text-xs text-white italic hover:bg-[#704b41]"
+              >
+                I
+              </button>
+              <button
+                type="button"
+                onClick={() => insertTag("<u>", "</u>")}
+                className="rounded-lg border border-[#efe2a8]/30 bg-[#5a3b33] px-2.5 py-1 text-xs text-white underline hover:bg-[#704b41]"
+              >
+                U
+              </button>
+              <button
+                type="button"
+                onClick={() => insertTag("<p>", "</p>")}
+                className="rounded-lg border border-[#efe2a8]/30 bg-[#5a3b33] px-2.5 py-1 text-xs text-white hover:bg-[#704b41]"
+              >
+                段落
+              </button>
+              <button
+                type="button"
+                onClick={() => insertTag("<br/>\n")}
+                className="rounded-lg border border-[#efe2a8]/30 bg-[#5a3b33] px-2.5 py-1 text-xs text-white hover:bg-[#704b41]"
+              >
+                改行 &lt;br/&gt;
+              </button>
+            </div>
+
+            <textarea
+              ref={textareaRef}
+              id="content"
+              name="content"
+              className="h-40 w-full rounded-xl border border-[#efe2a8]/40 bg-[#412923] px-3.5 py-2 font-mono text-sm text-white placeholder:text-[#cbb5a7] focus:border-[#efe2a8] focus:outline-none"
+              value={newContent}
+              onChange={(e) => setNewContent(e.target.value)}
+              onKeyDown={handleTextareaKeyDown}
+              placeholder="本文を記入してください"
+              required
+            />
+
+            <div className="space-y-1">
+              <div className="text-xs font-bold text-[#efe2a8]/90">
+                本文プレビュー
+              </div>
+              <div
+                className={cn(
+                  "min-h-16 rounded-xl border border-[#efe2a8]/40 bg-[#fffdf9] p-3.5 text-sm leading-relaxed text-[#43302b]",
+                  "[&_b]:font-bold [&_i]:italic [&_p]:mb-2 [&_strong]:font-bold [&_u]:underline",
+                )}
+                dangerouslySetInnerHTML={{
+                  __html:
+                    safePreviewHTML ||
+                    '<span class="text-amber-800/40">ここにプレビューが表示されます</span>',
+                }}
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label
+                htmlFor="coverImageURL"
+                className="block text-sm font-bold text-[#efe2a8]"
+              >
+                カバーイメージ (URL)
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {SAMPLE_IMAGES.map((sample) => (
+                  <button
+                    key={sample.url}
+                    type="button"
+                    onClick={() => {
+                      setNewCoverImageURL(sample.url);
+                      setImageError(false);
+                    }}
+                    className="rounded-full border border-[#efe2a8]/50 bg-[#412923] px-2.5 py-0.5 text-xs font-bold text-[#efe2a8] hover:bg-[#704b41]"
+                  >
+                    {sample.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <input
+              type="url"
+              id="coverImageURL"
+              name="coverImageURL"
+              className="w-full rounded-xl border border-[#efe2a8]/40 bg-[#412923] px-3.5 py-2 font-mono text-xs text-white placeholder:text-[#cbb5a7] focus:border-[#efe2a8] focus:outline-none"
+              value={newCoverImageURL}
+              onChange={handleCoverImageURLChange}
+              placeholder="カバーイメージのURLを記入してください"
+              required
+            />
+            {newCoverImageURL && (
+              <div className="space-y-1">
+                <div className="text-xs font-bold text-[#efe2a8]/90">
+                  画像プレビュー
+                </div>
+                {imageError ? (
+                  <div className="flex items-center space-x-1 rounded-xl border border-rose-300 bg-rose-950/70 px-3 py-2 text-xs font-bold text-rose-200">
+                    <FontAwesomeIcon icon={faTriangleExclamation} />
+                    <span>
+                      画像を読み込めませんでした。URLを確認してください。
+                    </span>
+                  </div>
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={newCoverImageURL}
+                    alt="カバー画像プレビュー"
+                    onError={() => setImageError(true)}
+                    className="max-h-56 rounded-xl border border-[#efe2a8]/40 object-cover shadow-sm"
                   />
-                  <span className="cursor-pointer">{c.name}</span>
-                </label>
-              ))
-            ) : (
-              <div>選択可能なカテゴリが存在しません。</div>
+                )}
+              </div>
             )}
           </div>
-        </div>
 
-        <div className="flex justify-end">
-          <button
-            type="submit"
-            className={cn(
-              "rounded-md px-5 py-1 font-bold",
-              "bg-indigo-500 text-white hover:bg-indigo-600",
-              "disabled:cursor-not-allowed",
-            )}
-            disabled={isSubmitting}
-          >
-            記事を投稿
-          </button>
-        </div>
-      </form>
+          <div className="space-y-1.5">
+            <div className="text-sm font-bold text-[#efe2a8]">タグ</div>
+            <div className="flex flex-wrap gap-2">
+              {checkableCategories.length > 0 ? (
+                checkableCategories.map((c) => (
+                  <label
+                    key={c.id}
+                    className={cn(
+                      "flex cursor-pointer items-center space-x-1.5 rounded-full border px-3 py-1 text-sm font-medium transition-colors",
+                      c.isSelect
+                        ? "border-emerald-400 bg-emerald-700 text-white"
+                        : "border-[#efe2a8]/40 bg-[#412923] text-[#efe2a8] hover:bg-[#704b41]",
+                    )}
+                  >
+                    <input
+                      id={c.id}
+                      type="checkbox"
+                      checked={c.isSelect}
+                      className="cursor-pointer accent-emerald-400"
+                      onChange={() => switchCategoryState(c.id)}
+                    />
+                    <span>{c.name}</span>
+                  </label>
+                ))
+              ) : (
+                <div className="text-sm text-[#efe2a8]/70">
+                  選択可能なカテゴリが存在しません。
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="flex justify-end border-t border-[#efe2a8]/30 pt-4">
+            <button
+              type="submit"
+              className={cn(
+                "rounded-full px-6 py-2 text-sm font-bold shadow-sm",
+                "bg-emerald-600 text-white hover:bg-emerald-700",
+                "disabled:cursor-not-allowed disabled:opacity-50",
+              )}
+              disabled={isSubmitting}
+            >
+              記事を投稿
+            </button>
+          </div>
+        </form>
+      </div>
     </main>
   );
 };

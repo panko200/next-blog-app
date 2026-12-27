@@ -1,7 +1,6 @@
 "use client";
 import type { Post } from "@/app/_types/Post";
 import dayjs from "dayjs";
-import { cn } from "cn";
 import DOMPurify from "isomorphic-dompurify";
 import Link from "next/link";
 
@@ -16,32 +15,32 @@ const PostSummary: React.FC<Props> = (props) => {
     ALLOWED_TAGS: ["p", "b", "strong", "i", "em", "u", "br"],
   });
   return (
-    <div className="border border-slate-400 p-3">
-      <div className="flex items-center justify-between">
-        <div>{dayjs(post.createdAt).format(dtFmt)}</div>
-        <div className="flex space-x-1.5">
+    <article className="rounded-2xl border border-amber-200 bg-[#fffdf9] p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-amber-400 hover:shadow-md">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <time className="text-xs font-medium text-amber-800/60">
+          {dayjs(post.createdAt).format(dtFmt)}
+        </time>
+        <div className="flex flex-wrap gap-1.5">
           {post.categories.map(({ category }) => (
-            <div
+            <span
               key={category.id}
-              className={cn(
-                "rounded-md px-2 py-0.5",
-                "text-xs font-bold",
-                "border border-slate-400 text-slate-500",
-              )}
+              className="rounded-full bg-emerald-100/80 px-2.5 py-0.5 text-xs font-bold text-emerald-800"
             >
-              {category.name}
-            </div>
+              #{category.name}
+            </span>
           ))}
         </div>
       </div>
-      <Link href={`/posts/${post.id}`}>
-        <div className="mb-1 text-lg font-semibold">{post.title}</div>
+      <Link href={`/posts/${post.id}`} className="block">
+        <h2 className="mb-1.5 text-lg font-bold text-amber-950 hover:text-emerald-700">
+          {post.title}
+        </h2>
         <div
-          className="line-clamp-3"
+          className="line-clamp-3 text-sm leading-relaxed text-[#6b5349]"
           dangerouslySetInnerHTML={{ __html: safeHTML }}
         />
       </Link>
-    </div>
+    </article>
   );
 };
 

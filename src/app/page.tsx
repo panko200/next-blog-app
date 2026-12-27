@@ -12,9 +12,7 @@ const Page: React.FC = () => {
   useEffect(() => {
     const fetchPosts = async () => {
       try {
-        // 自作 API から記事データを取得
-        const requestUrl = "/api/posts";
-        const response = await fetch(requestUrl, {
+        const response = await fetch("/api/posts", {
           method: "GET",
           cache: "no-store",
         });
@@ -22,7 +20,7 @@ const Page: React.FC = () => {
           throw new Error("データの取得に失敗しました");
         }
         const data = await response.json();
-        setPosts(data as Post[]); // ◀ contents ではなくそのまま配列が入る
+        setPosts(data as Post[]);
       } catch (e) {
         setFetchError(
           e instanceof Error ? e.message : "予期せぬエラーが発生しました",
@@ -33,12 +31,12 @@ const Page: React.FC = () => {
   }, []);
 
   if (fetchError) {
-    return <div>{fetchError}</div>;
+    return <div className="text-rose-600">{fetchError}</div>;
   }
 
   if (!posts) {
     return (
-      <div className="text-gray-500">
+      <div className="text-amber-800/70">
         <FontAwesomeIcon icon={faSpinner} className="mr-1 animate-spin" />
         Loading...
       </div>
@@ -47,8 +45,8 @@ const Page: React.FC = () => {
 
   return (
     <main>
-      <div className="mb-2 text-2xl font-bold">Main</div>
-      <div className="space-y-3">
+      <h1 className="mb-5 text-2xl font-extrabold text-amber-950">記事一覧</h1>
+      <div className="space-y-4">
         {posts.map((post) => (
           <PostSummary key={post.id} post={post} />
         ))}

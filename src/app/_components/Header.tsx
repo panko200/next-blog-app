@@ -1,30 +1,34 @@
 "use client";
 import { cn } from "cn";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faFish } from "@fortawesome/free-solid-svg-icons";
+import { faMugHot } from "@fortawesome/free-solid-svg-icons";
 import Link from "next/link";
 
 const Header: React.FC = () => {
   return (
-    <header>
-      <div className="bg-slate-800 py-2">
-        <div
-          className={cn(
-            "mx-4 max-w-2xl md:mx-auto",
-            "flex items-center justify-between",
-            "text-lg font-bold text-white",
-          )}
+    <header className="border-b border-amber-200 bg-[#fffdf9]/90 backdrop-blur-sm">
+      <div
+        className={cn(
+          "mx-auto max-w-3xl px-4 py-3",
+          "flex flex-wrap items-center justify-between gap-2",
+        )}
+      >
+        <Link
+          href="/"
+          className="flex items-center text-xl font-extrabold tracking-tight text-amber-900"
         >
-          <div>
-            <Link href="/">
-              <FontAwesomeIcon icon={faFish} className="mr-1" />
-              Header
-            </Link>
-          </div>
-          <div>
-            <Link href="/about">About</Link>
-          </div>
-        </div>
+          <FontAwesomeIcon icon={faMugHot} className="mr-2 text-amber-700" />
+          CafeNote
+        </Link>
+
+        <nav className="flex items-center gap-4 text-sm font-bold text-amber-900/80">
+          <Link href="/" className="hover:text-emerald-700">
+            Articles
+          </Link>
+          <Link href="/about" className="hover:text-emerald-700">
+            About
+          </Link>
+        </nav>
       </div>
     </header>
   );

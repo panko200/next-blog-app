@@ -4,38 +4,39 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowRight } from "@fortawesome/free-solid-svg-icons";
 
 const Page: React.FC = () => {
+  const links = [
+    { href: "/admin/posts", label: "投稿記事管理 (/admin/posts)" },
+    {
+      href: "/admin/posts/new",
+      label: "投稿記事の新規作成 (/admin/posts/new)",
+    },
+    { href: "/admin/categories", label: "カテゴリ管理 (/admin/categories)" },
+    {
+      href: "/admin/categories/new",
+      label: "カテゴリの新規作成 (/admin/categories/new)",
+    },
+  ];
+
   return (
     <main>
-      <div className="mb-2 text-2xl font-bold">管理者用機能の一覧</div>
-      <ul>
-        <li>
-          <FontAwesomeIcon icon={faArrowRight} className="mr-2" />
-          <Link className="text-blue-500 underline" href="/admin/posts">
-            /admin/posts
-          </Link>
-        </li>
-        <li>
-          <FontAwesomeIcon icon={faArrowRight} className="mr-2" />
-          <Link className="text-blue-500 underline" href="/admin/posts/new">
-            /admin/posts/new
-          </Link>
-        </li>
-        <li>
-          <FontAwesomeIcon icon={faArrowRight} className="mr-2" />
-          <Link className="text-blue-500 underline" href="/admin/categories">
-            /admin/categories
-          </Link>
-        </li>
-        <li>
-          <FontAwesomeIcon icon={faArrowRight} className="mr-2" />
+      <h1 className="mb-4 text-2xl font-extrabold text-amber-950">
+        管理者用機能の一覧
+      </h1>
+      <div className="space-y-2.5 rounded-2xl border border-amber-200 bg-[#fffdf9] p-5 shadow-sm">
+        {links.map((item) => (
           <Link
-            className="text-blue-500 underline"
-            href="/admin/categories/new"
+            key={item.href}
+            href={item.href}
+            className="flex items-center rounded-xl border border-amber-200/80 bg-amber-50/50 px-4 py-3 font-bold text-amber-950 transition-colors hover:bg-amber-100"
           >
-            /admin/categories/new
+            <FontAwesomeIcon
+              icon={faArrowRight}
+              className="mr-3 text-emerald-700"
+            />
+            <span>{item.label}</span>
           </Link>
-        </li>
-      </ul>
+        ))}
+      </div>
     </main>
   );
 };
