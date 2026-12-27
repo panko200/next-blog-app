@@ -26,17 +26,6 @@ type SelectableCategory = {
   isSelect: boolean;
 };
 
-const SAMPLE_IMAGES = [
-  {
-    label: "サンプル画像 (赤)",
-    url: "https://w1980.blob.core.windows.net/pg3/cover-img-red.jpg",
-  },
-  {
-    label: "サンプル画像 (緑)",
-    url: "https://w1980.blob.core.windows.net/pg3/cover-img-green.jpg",
-  },
-];
-
 const Page: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -281,7 +270,6 @@ const Page: React.FC = () => {
         </div>
       )}
 
-      {/* ▼ 一覧と完全統一した白クリームカード ＋ ラテ色の不透明入力欄 */}
       <div className="rounded-2xl border border-amber-200 bg-[#fffdf9] p-2 shadow-sm">
         <form
           onSubmit={handleSubmit}
@@ -391,29 +379,12 @@ const Page: React.FC = () => {
           </div>
 
           <div className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <label
-                htmlFor="coverImageURL"
-                className="block text-sm font-bold text-amber-950"
-              >
-                カバーイメージ (URL)
-              </label>
-              <div className="flex flex-wrap gap-1.5">
-                {SAMPLE_IMAGES.map((sample) => (
-                  <button
-                    key={sample.url}
-                    type="button"
-                    onClick={() => {
-                      setNewCoverImageURL(sample.url);
-                      setImageError(false);
-                    }}
-                    className="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-900 hover:bg-amber-100"
-                  >
-                    {sample.label}
-                  </button>
-                ))}
-              </div>
-            </div>
+            <label
+              htmlFor="coverImageURL"
+              className="block text-sm font-bold text-amber-950"
+            >
+              カバーイメージ (URL)
+            </label>
             <input
               type="url"
               id="coverImageURL"

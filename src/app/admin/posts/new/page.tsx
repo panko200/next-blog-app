@@ -24,17 +24,6 @@ type SelectableCategory = {
   isSelect: boolean;
 };
 
-const SAMPLE_IMAGES = [
-  {
-    label: "サンプル画像 (赤)",
-    url: "https://w1980.blob.core.windows.net/pg3/cover-img-red.jpg",
-  },
-  {
-    label: "サンプル画像 (緑)",
-    url: "https://w1980.blob.core.windows.net/pg3/cover-img-green.jpg",
-  },
-];
-
 const Page: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -226,18 +215,18 @@ const Page: React.FC = () => {
         </div>
       )}
 
-      <div className="rounded-2xl bg-[#5a3b33] p-2.5 shadow-md">
+      <div className="rounded-2xl border border-amber-200 bg-[#fffdf9] p-2 shadow-sm">
         <form
           onSubmit={handleSubmit}
           className={cn(
-            "space-y-5 rounded-xl border-2 border-dashed border-[#efe2a8]/80 p-5 text-[#fffdf9]",
+            "space-y-5 rounded-xl border-2 border-dashed border-amber-200/90 p-5",
             isSubmitting && "opacity-50",
           )}
         >
           <div className="space-y-1.5">
             <label
               htmlFor="title"
-              className="block text-sm font-bold text-[#efe2a8]"
+              className="block text-sm font-bold text-amber-950"
             >
               タイトル
             </label>
@@ -245,7 +234,7 @@ const Page: React.FC = () => {
               type="text"
               id="title"
               name="title"
-              className="w-full rounded-xl border border-[#efe2a8]/40 bg-[#412923] px-3.5 py-2 text-sm text-white placeholder:text-[#cbb5a7] focus:border-[#efe2a8] focus:outline-none"
+              className="w-full rounded-xl border border-amber-300 bg-[#f7efe2] px-3.5 py-2 text-sm text-[#43302b] placeholder:text-amber-800/40 focus:border-amber-600 focus:bg-white focus:outline-none"
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
               placeholder="タイトルを記入してください"
@@ -257,48 +246,48 @@ const Page: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label
                 htmlFor="content"
-                className="block text-sm font-bold text-[#efe2a8]"
+                className="block text-sm font-bold text-amber-950"
               >
                 本文
               </label>
-              <span className="text-xs text-[#efe2a8]/70">
+              <span className="text-xs text-amber-800/60">
                 Shift + Enter で &lt;br/&gt; を挿入
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[#efe2a8]/30 bg-[#412923] p-1.5">
+            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-100/60 p-1.5">
               <button
                 type="button"
                 onClick={() => insertTag("<b>", "</b>")}
-                className="rounded-lg border border-[#efe2a8]/30 bg-[#5a3b33] px-2.5 py-1 text-xs font-bold text-white hover:bg-[#704b41]"
+                className="rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-xs font-bold text-amber-950 hover:bg-amber-50"
               >
                 B
               </button>
               <button
                 type="button"
                 onClick={() => insertTag("<i>", "</i>")}
-                className="rounded-lg border border-[#efe2a8]/30 bg-[#5a3b33] px-2.5 py-1 text-xs text-white italic hover:bg-[#704b41]"
+                className="rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-xs text-amber-950 italic hover:bg-amber-50"
               >
                 I
               </button>
               <button
                 type="button"
                 onClick={() => insertTag("<u>", "</u>")}
-                className="rounded-lg border border-[#efe2a8]/30 bg-[#5a3b33] px-2.5 py-1 text-xs text-white underline hover:bg-[#704b41]"
+                className="rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-xs text-amber-950 underline hover:bg-amber-50"
               >
                 U
               </button>
               <button
                 type="button"
                 onClick={() => insertTag("<p>", "</p>")}
-                className="rounded-lg border border-[#efe2a8]/30 bg-[#5a3b33] px-2.5 py-1 text-xs text-white hover:bg-[#704b41]"
+                className="rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-xs text-amber-950 hover:bg-amber-50"
               >
                 段落
               </button>
               <button
                 type="button"
                 onClick={() => insertTag("<br/>\n")}
-                className="rounded-lg border border-[#efe2a8]/30 bg-[#5a3b33] px-2.5 py-1 text-xs text-white hover:bg-[#704b41]"
+                className="rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-xs text-amber-950 hover:bg-amber-50"
               >
                 改行 &lt;br/&gt;
               </button>
@@ -308,7 +297,7 @@ const Page: React.FC = () => {
               ref={textareaRef}
               id="content"
               name="content"
-              className="h-40 w-full rounded-xl border border-[#efe2a8]/40 bg-[#412923] px-3.5 py-2 font-mono text-sm text-white placeholder:text-[#cbb5a7] focus:border-[#efe2a8] focus:outline-none"
+              className="h-40 w-full rounded-xl border border-amber-300 bg-[#f7efe2] px-3.5 py-2 font-mono text-sm text-[#43302b] placeholder:text-amber-800/40 focus:border-amber-600 focus:bg-white focus:outline-none"
               value={newContent}
               onChange={(e) => setNewContent(e.target.value)}
               onKeyDown={handleTextareaKeyDown}
@@ -317,12 +306,12 @@ const Page: React.FC = () => {
             />
 
             <div className="space-y-1">
-              <div className="text-xs font-bold text-[#efe2a8]/90">
+              <div className="text-xs font-bold text-amber-800/70">
                 本文プレビュー
               </div>
               <div
                 className={cn(
-                  "min-h-16 rounded-xl border border-[#efe2a8]/40 bg-[#fffdf9] p-3.5 text-sm leading-relaxed text-[#43302b]",
+                  "min-h-16 rounded-xl border border-amber-200 bg-white p-3.5 text-sm leading-relaxed text-[#43302b]",
                   "[&_b]:font-bold [&_i]:italic [&_p]:mb-2 [&_strong]:font-bold [&_u]:underline",
                 )}
                 dangerouslySetInnerHTML={{
@@ -335,34 +324,17 @@ const Page: React.FC = () => {
           </div>
 
           <div className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <label
-                htmlFor="coverImageURL"
-                className="block text-sm font-bold text-[#efe2a8]"
-              >
-                カバーイメージ (URL)
-              </label>
-              <div className="flex flex-wrap gap-1.5">
-                {SAMPLE_IMAGES.map((sample) => (
-                  <button
-                    key={sample.url}
-                    type="button"
-                    onClick={() => {
-                      setNewCoverImageURL(sample.url);
-                      setImageError(false);
-                    }}
-                    className="rounded-full border border-[#efe2a8]/50 bg-[#412923] px-2.5 py-0.5 text-xs font-bold text-[#efe2a8] hover:bg-[#704b41]"
-                  >
-                    {sample.label}
-                  </button>
-                ))}
-              </div>
-            </div>
+            <label
+              htmlFor="coverImageURL"
+              className="block text-sm font-bold text-amber-950"
+            >
+              カバーイメージ (URL)
+            </label>
             <input
               type="url"
               id="coverImageURL"
               name="coverImageURL"
-              className="w-full rounded-xl border border-[#efe2a8]/40 bg-[#412923] px-3.5 py-2 font-mono text-xs text-white placeholder:text-[#cbb5a7] focus:border-[#efe2a8] focus:outline-none"
+              className="w-full rounded-xl border border-amber-300 bg-[#f7efe2] px-3.5 py-2 font-mono text-xs text-[#43302b] placeholder:text-amber-800/40 focus:border-amber-600 focus:bg-white focus:outline-none"
               value={newCoverImageURL}
               onChange={handleCoverImageURLChange}
               placeholder="カバーイメージのURLを記入してください"
@@ -370,11 +342,11 @@ const Page: React.FC = () => {
             />
             {newCoverImageURL && (
               <div className="space-y-1">
-                <div className="text-xs font-bold text-[#efe2a8]/90">
+                <div className="text-xs font-bold text-amber-800/70">
                   画像プレビュー
                 </div>
                 {imageError ? (
-                  <div className="flex items-center space-x-1 rounded-xl border border-rose-300 bg-rose-950/70 px-3 py-2 text-xs font-bold text-rose-200">
+                  <div className="flex items-center space-x-1 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-600">
                     <FontAwesomeIcon icon={faTriangleExclamation} />
                     <span>
                       画像を読み込めませんでした。URLを確認してください。
@@ -386,7 +358,7 @@ const Page: React.FC = () => {
                     src={newCoverImageURL}
                     alt="カバー画像プレビュー"
                     onError={() => setImageError(true)}
-                    className="max-h-56 rounded-xl border border-[#efe2a8]/40 object-cover shadow-sm"
+                    className="max-h-56 rounded-xl border border-amber-200 object-cover shadow-sm"
                   />
                 )}
               </div>
@@ -394,7 +366,7 @@ const Page: React.FC = () => {
           </div>
 
           <div className="space-y-1.5">
-            <div className="text-sm font-bold text-[#efe2a8]">タグ</div>
+            <div className="text-sm font-bold text-amber-950">タグ</div>
             <div className="flex flex-wrap gap-2">
               {checkableCategories.length > 0 ? (
                 checkableCategories.map((c) => (
@@ -403,34 +375,34 @@ const Page: React.FC = () => {
                     className={cn(
                       "flex cursor-pointer items-center space-x-1.5 rounded-full border px-3 py-1 text-sm font-medium transition-colors",
                       c.isSelect
-                        ? "border-emerald-400 bg-emerald-700 text-white"
-                        : "border-[#efe2a8]/40 bg-[#412923] text-[#efe2a8] hover:bg-[#704b41]",
+                        ? "border-emerald-600 bg-emerald-50 text-emerald-900"
+                        : "border-amber-200 bg-white text-amber-900/80 hover:bg-amber-50",
                     )}
                   >
                     <input
                       id={c.id}
                       type="checkbox"
                       checked={c.isSelect}
-                      className="cursor-pointer accent-emerald-400"
+                      className="cursor-pointer accent-emerald-700"
                       onChange={() => switchCategoryState(c.id)}
                     />
                     <span>{c.name}</span>
                   </label>
                 ))
               ) : (
-                <div className="text-sm text-[#efe2a8]/70">
+                <div className="text-sm text-amber-800/60">
                   選択可能なカテゴリが存在しません。
                 </div>
               )}
             </div>
           </div>
 
-          <div className="flex justify-end border-t border-[#efe2a8]/30 pt-4">
+          <div className="flex justify-end border-t border-amber-100 pt-4">
             <button
               type="submit"
               className={cn(
                 "rounded-full px-6 py-2 text-sm font-bold shadow-sm",
-                "bg-emerald-600 text-white hover:bg-emerald-700",
+                "bg-emerald-700 text-white hover:bg-emerald-800",
                 "disabled:cursor-not-allowed disabled:opacity-50",
               )}
               disabled={isSubmitting}
